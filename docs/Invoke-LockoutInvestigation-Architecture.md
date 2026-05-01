@@ -7,14 +7,14 @@
 | Script Version Surface | `3.0` |
 | Document Scope | Current production script architecture and internal helper boundaries |
 | Behavioral Source of Truth | `Invoke-LockoutInvestigation.ps1` |
-| Supporting References | `docs/R-014_Replay_Design.md`, `docs/F-003_N-013_Remediation_Mode_Design.md`, runtime artifacts under `output/` |
+| Supporting References | None required; this document is self-contained. |
 | Last Reconciled | `2026-04-04` |
 
 ## Document Contract
 
 - This document describes the current architecture of `Invoke-LockoutInvestigation.ps1`.
 - When this document and the script disagree, the script is authoritative.
-- Scope is the production script surface first. Standalone validators and design docs are secondary references, not part of the production script contract unless explicitly called out.
+- Scope is the production script surface only. Out-of-band experiments, generated outputs, and unpublished validators are outside this published contract.
 - The document is intentionally architecture-level. It explains the current helper ownership boundaries, phase flow, data contracts, transports, and supported behavior without pinning itself to fragile line-by-line implementation details.
 
 ***
@@ -31,7 +31,7 @@ The script is built around these principles:
 - **StrictMode-safe state**: `Set-StrictMode -Version Latest` and `$ErrorActionPreference = 'Stop'` are global defaults; helper logic defensively checks mixed object shapes.
 - **Single findings contract**: raw evidence, derived analysis, data gaps, remediation rows, and display inputs all flow through a shared ordered-hashtable findings model backed by `Generic.List[T]`.
 - **Transport-aware resilience**: the script distinguishes RPC/DCOM event queries from WinRM-based remote execution and caches blocking capability failures so later phases do not keep retrying doomed paths.
-- **Helper-backed derived analysis**: timeline, root-cause, confidence, remediation-plan, replay, and HTML generation are no longer pure inline logic; they rebuild from explicit inputs instead of ambient phase-local variables.
+- **Helper-backed derived analysis**: timeline, root-cause, confidence, remediation-plan, replay, and HTML generation rebuild from explicit inputs instead of ambient phase-local variables.
 - **Honest uncertainty**: the script surfaces blind spots, coverage failures, and evidence limitations instead of silently assuming completeness.
 
 ### High-Level Flow
@@ -74,7 +74,7 @@ The production script surface does **not** currently include:
 - Netlogon-based threshold-crossing proof
 - a guaranteed literal reconstruction of the internal `badPwdCount` transition
 
-Standalone support tooling under `tools/` can help interpret or validate behavior, but those scripts are not part of the supported operator contract of `Invoke-LockoutInvestigation.ps1`.
+This published contract intentionally covers the main script only.
 
 ***
 
@@ -694,10 +694,6 @@ Known current reality:
 - Historical `4688` retention may be insufficient for deep ancestry even when live process snapshots still show a current parent chain.
 - RODC forwarding and password-cache behavior still require interpretation alongside current replication state.
 
-### Current Environment-Specific Limitation
-
-In the currently validated environment, the script still cannot verify source-host audit/GPO coverage on `ip-10-55-154-226.us-west-2.compute.internal` through a supported remote path. That limitation is surfaced honestly through host coverage and `DataGaps`; it is a documented limitation, not a hidden failure.
-
 ### Non-Goals for the Current Production Contract
 
 The current script architecture does **not** attempt to provide:
@@ -707,22 +703,7 @@ The current script architecture does **not** attempt to provide:
 - Netlogon-based confidence ceilings
 - public machine-readable export APIs
 - public replay/save CLI productization
-- a last-minute fix for unsupported host-specific audit-policy visibility gaps
-
-***
-
-## Adjacent Documentation and Support Tooling
-
-The following artifacts matter for maintenance, but they are not part of the production script contract:
-
-| Artifact | Role |
-|---|---|
-| `docs/R-014_Replay_Design.md` | Design/history anchor for the replay-safe boundary and internal snapshot evolution. |
-| `docs/F-003_N-013_Remediation_Mode_Design.md` | Design anchor for remediation-mode scope and boundaries. |
-| `tools/Validate-NetlogonEvidence.ps1` | Validator for DC-only Netlogon feasibility and corroboration behavior. |
-| `tools/Validate-LockoutThresholdReconstruction.ps1` | Standalone causality-analysis validator for threshold/reconstruction experiments; not production-script behavior. |
-
-Use these tools and docs to interpret, validate, or extend the architecture. Do not treat them as silently supported parts of the main script unless a later design explicitly promotes them into the production contract.
+- unsupported host-specific audit-policy visibility gaps
 
 ***
 
